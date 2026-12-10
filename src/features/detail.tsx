@@ -7,7 +7,7 @@ import {
   Sparkles,
   Volume2,
 } from "lucide-react";
-import { useQueries } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import {
   bySlug,
@@ -30,7 +30,7 @@ import {
   type Resource,
   type Species,
 } from "@/lib/api";
-import { queryResource, useResource } from "@/lib/query";
+import { pokemonDetailOptions, queryResource, useResource } from "@/lib/query";
 import { Artwork, Types } from "@/components/pokemon/visuals";
 import { EntryActions, FavoriteButton } from "@/components/pokemon/card";
 import { Stats } from "@/components/charts/stats";
@@ -383,7 +383,7 @@ export function Detail({
   previous?: PokemonEntry;
   next?: PokemonEntry;
 }) {
-  const pokemon = useResource<Pokemon>("pokemon/" + entry.slug),
+  const pokemon = useQuery(pokemonDetailOptions(entry.slug)),
     species = useResource<Species>("pokemon-species/" + entry.species);
   const p = pokemon.data,
     s = species.data;

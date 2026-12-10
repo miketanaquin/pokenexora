@@ -1,6 +1,7 @@
 import { api, ApiError, type Pokemon } from "@/lib/api";
 const allowed = new Set([
   "pokemon",
+  "pokemon-abilities",
   "pokemon-species",
   "evolution-chain",
   "ability",
@@ -9,7 +10,7 @@ const allowed = new Set([
   "pokemon-form",
 ]);
 export async function GET(
-  request: Request,
+  _request: Request,
   { params }: { params: Promise<{ resource: string[] }> },
 ) {
   const { resource } = await params;
@@ -22,11 +23,10 @@ export async function GET(
   )
     return Response.json({ error: "Unknown resource" }, { status: 404 });
   try {
-    const raw = await api<unknown>(kind + "/" + slug);
-    const summary =
-      kind === "pokemon" &&
-      new URL(request.url).searchParams.get("view") === "abilities";
-    const payload = summary ? { abilities: (raw as Pokemon).abilities } : raw;
+    const payload =
+      kind === "pokemon-abilities"
+        ? { abilities: (await api<Pokemon>("pokemon/" + slug)).abilities }
+        : await api<unknown>(kind + "/" + slug);
     return Response.json(payload, {
       headers: {
         "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=3600",

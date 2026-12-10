@@ -26,7 +26,7 @@ export async function copyText(text: string) {
 }
 function Abilities({ slug }: { slug: string }) {
   const result = useResource<Pick<Pokemon, "abilities">>(
-    "pokemon/" + slug + "?view=abilities",
+    "pokemon-abilities/" + slug,
   );
   return result.data ? (
     result.data.abilities

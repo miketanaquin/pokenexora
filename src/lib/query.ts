@@ -1,6 +1,6 @@
 "use client";
-import { useQuery } from "@tanstack/react-query";
-import { ApiError } from "./api";
+import { queryOptions, useQuery } from "@tanstack/react-query";
+import { ApiError, type Pokemon } from "./api.ts";
 export async function queryResource<T>(
   path: string,
   signal?: AbortSignal,
@@ -14,5 +14,28 @@ export function useResource<T>(path: string, enabled = true) {
     queryKey: ["pokeapi", path],
     queryFn: ({ signal }) => queryResource<T>(path, signal),
     enabled,
+  });
+}
+
+export function pokemonDetailOptions(slug: string) {
+  const path = "pokemon/" + slug;
+  return queryOptions({
+    queryKey: ["pokeapi", path],
+    queryFn: async ({ signal }) => {
+      const data = await queryResource<Partial<Pokemon> | null>(path, signal);
+      if (
+        !data?.sprites ||
+        typeof data.sprites !== "object" ||
+        Array.isArray(data.sprites) ||
+        !Array.isArray(data.abilities) ||
+        !Array.isArray(data.moves) ||
+        !Array.isArray(data.forms)
+      ) {
+        throw new ApiError(502, path);
+      }
+
+      const { sprites, abilities, moves, forms, cries } = data;
+      return { sprites, abilities, moves, forms, cries };
+    },
   });
 }

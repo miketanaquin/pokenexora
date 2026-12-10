@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { QueryClient } from "@tanstack/react-query";
 import {
   api,
   ApiError,
@@ -13,6 +14,7 @@ import {
   filterCatalog,
   resolveEntries,
 } from "../src/lib/catalog.ts";
+import { pokemonDetailOptions } from "../src/lib/query.ts";
 
 test("catalog filters search all species by name and number", () => {
   const defaults = { query: "", type: "", generation: "", sort: "" };
@@ -150,4 +152,41 @@ test("API preserves upstream HTTP distinctions and JSON payloads", async (contex
   );
   fetchMock.mock.mockImplementationOnce(async () => Response.json({ id: 25 }));
   assert.deepEqual(await api("pokemon/pikachu"), { id: 25 });
+});
+
+test("Pokémon detail rejects a cached abilities summary and recovers on retry", async (context) => {
+  const abilities = [
+    { ability: { name: "overgrow", url: "" }, is_hidden: false },
+  ];
+  const full = {
+    abilities,
+    sprites: { front_default: null },
+    moves: [],
+    forms: [],
+  };
+  const fetchMock = context.mock.method(globalThis, "fetch", async () =>
+    Response.json(full),
+  );
+  fetchMock.mock.mockImplementationOnce(async () =>
+    Response.json({ abilities }),
+  );
+
+  const client = new QueryClient();
+  const options = pokemonDetailOptions("bulbasaur");
+  await assert.rejects(
+    client.fetchQuery(options),
+    (error: unknown) => error instanceof ApiError && error.status === 502,
+  );
+  assert.equal(client.getQueryState(options.queryKey)?.status, "error");
+  assert.equal(client.getQueryData(options.queryKey), undefined);
+
+  assert.deepEqual(await client.fetchQuery(options), {
+    ...full,
+    cries: undefined,
+  });
+  assert.equal(client.getQueryState(options.queryKey)?.status, "success");
+  assert.equal(
+    fetchMock.mock.calls[0].arguments[0],
+    "/api/poke/pokemon/bulbasaur",
+  );
 });
