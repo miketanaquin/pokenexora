@@ -42,7 +42,7 @@ export default function Home() {
     <>
       <Hero slides={slides} />
       <div className="stats-strip">
-        <div className="shell stats-inner">
+        <div className="shell stats-inner w">
           {metrics.map(([count, label, Icon]) => (
             <div key={label}>
               <Icon size={22} strokeWidth={1.55} />
